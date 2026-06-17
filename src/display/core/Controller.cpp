@@ -281,7 +281,7 @@ void Controller::loop() {
         setupInfos();
         ESP_LOGI(LOG_TAG, "setting pressure scale to %.2f\n", settings.getPressureScaling());
         setPressureScale();
-        clientController.sendPidSettings(settings.getPid());
+        setPidSettings();
         clientController.sendPumpModelCoeffs(settings.getPumpModelCoeffs());
         if (!loaded) {
             loaded = true;
@@ -442,6 +442,8 @@ void Controller::setPumpModelCoeffs(void) {
         clientController.sendPumpModelCoeffs(settings.getPumpModelCoeffs());
     }
 }
+
+void Controller::setPidSettings() { clientController.sendPidSettings(settings.getPid()); }
 
 int Controller::getTargetGrindDuration() const { return settings.getTargetGrindDuration(); }
 
@@ -673,6 +675,7 @@ void Controller::setMode(int newMode) {
 
     updateLastAction();
     setTargetTemp(getTargetTemp());
+    setPidSettings();
 }
 
 void Controller::onTempRead(float temperature) {
