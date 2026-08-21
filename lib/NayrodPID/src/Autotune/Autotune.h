@@ -46,7 +46,9 @@ class Autotune {
     float reactionTime = -1.0f, maxSlope = -1.0f, maxSlopeTime = -1.0f, startPowerOnTime = -1.0f;
     float Kp, Ki, Kd, Kff;
     float initialSlope;
-    float maxTimeOut_s = 20; // (s) Maximum time to wait for the reaction to be detected before giving up
+    // 20s tripped before Rancilio Silvia's ~17s dead time ever produced a
+    // detectable reaction, failing autotune before it could start.
+    float maxTimeOut_s = 120; // (s) Maximum time to wait for the reaction to be detected before giving up
 
     float system_pure_delay = 0.0f;
     float system_gain = 0.0f;
