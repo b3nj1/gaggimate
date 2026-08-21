@@ -7,7 +7,8 @@
     "preview": "vite preview",
     "format": "prettier -w .",
     "lint": "eslint src --fix",
-    "lint:check": "eslint src"
+    "lint:check": "eslint src",
+    "test": "node --test"
   },
   "dependencies": {
     "@floating-ui/dom": "^1.7.4",
