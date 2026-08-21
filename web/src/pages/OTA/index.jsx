@@ -3,6 +3,10 @@ import Card from '../../components/Card.jsx';
 import { Spinner } from '../../components/Spinner.jsx';
 import { ApiServiceContext } from '../../services/ApiService.js';
 import { downloadJson } from '../../utils/download.js';
+import {
+  sanitizeProfilesForBackup,
+  buildProfilesBackupFilename,
+} from '../../utils/profileBackup.js';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCheck } from '@fortawesome/free-solid-svg-icons/faCheck';
 import { machine } from '../../services/ApiService.js';
@@ -20,6 +24,42 @@ const imageUrlToBase64 = async blob => {
     }
   });
 };
+
+function BackupProfilesModal({ downloading, error, onCancel, onSkip, onDownloadAndUpdate }) {
+  return (
+    <div className='fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4'>
+      <div className='bg-base-100 w-full max-w-md rounded-lg p-6 shadow-xl'>
+        <h3 className='text-lg font-semibold'>Back up your profiles?</h3>
+        <p className='text-base-content/70 mt-2 text-sm'>
+          Updating the display firmware may reset saved profiles. Download a backup now, or continue
+          without one if you already have a recent copy.
+        </p>
+        {error && (
+          <div className='alert alert-error mt-4 text-sm'>
+            <span>{error}</span>
+          </div>
+        )}
+        <div className='mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end'>
+          <button type='button' className='btn btn-ghost' onClick={onCancel} disabled={downloading}>
+            Cancel
+          </button>
+          <button type='button' className='btn btn-outline' onClick={onSkip} disabled={downloading}>
+            Update Without Backup
+          </button>
+          <button
+            type='button'
+            className='btn btn-primary'
+            onClick={onDownloadAndUpdate}
+            disabled={downloading}
+          >
+            {downloading && <Spinner size={4} className='mr-2' />}
+            Download Profiles & Update
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export function OTA() {
   const apiService = useContext(ApiServiceContext);
@@ -114,6 +154,40 @@ export function OTA() {
     },
     [apiService],
   );
+
+  const [showBackupPrompt, setShowBackupPrompt] = useState(false);
+  const [backupDownloading, setBackupDownloading] = useState(false);
+  const [backupError, setBackupError] = useState('');
+
+  const onUpdateDisplayClick = useCallback(() => {
+    setBackupError('');
+    setShowBackupPrompt(true);
+  }, []);
+
+  const closeBackupPrompt = useCallback(() => {
+    if (backupDownloading) return;
+    setShowBackupPrompt(false);
+  }, [backupDownloading]);
+
+  const onSkipBackup = useCallback(() => {
+    setShowBackupPrompt(false);
+    onUpdate('display');
+  }, [onUpdate]);
+
+  const onDownloadAndUpdate = useCallback(async () => {
+    setBackupError('');
+    setBackupDownloading(true);
+    try {
+      const response = await apiService.request({ tp: 'req:profiles:list' });
+      downloadJson(sanitizeProfilesForBackup(response.profiles), buildProfilesBackupFilename());
+      setShowBackupPrompt(false);
+      onUpdate('display');
+    } catch (e) {
+      setBackupError('Could not download profiles. Check your connection and try again.');
+    } finally {
+      setBackupDownloading(false);
+    }
+  }, [apiService, onUpdate]);
 
   const [rebuilding, setRebuilding] = useState(false);
   const [rebuilt, setRebuilt] = useState(false);
@@ -320,7 +394,7 @@ export function OTA() {
               name='update'
               className='btn btn-secondary'
               disabled={!formData.displayUpdateAvailable || submitting}
-              onClick={() => onUpdate('display')}
+              onClick={onUpdateDisplayClick}
             >
               Update Display
             </button>
@@ -387,6 +461,16 @@ export function OTA() {
           )}
         </div>
       </form>
+
+      {showBackupPrompt && (
+        <BackupProfilesModal
+          downloading={backupDownloading}
+          error={backupError}
+          onCancel={closeBackupPrompt}
+          onSkip={onSkipBackup}
+          onDownloadAndUpdate={onDownloadAndUpdate}
+        />
+      )}
     </>
   );
 }

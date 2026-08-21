@@ -20,6 +20,7 @@ import { Spinner } from '../../components/Spinner.jsx';
 import Card from '../../components/Card.jsx';
 import { parseProfile } from './utils.js';
 import { downloadJson } from '../../utils/download.js';
+import { sanitizeProfilesForBackup } from '../../utils/profileBackup.js';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faArrowUp } from '@fortawesome/free-solid-svg-icons/faArrowUp';
 import { faArrowDown } from '@fortawesome/free-solid-svg-icons/faArrowDown';
@@ -725,17 +726,7 @@ export function ProfileList() {
   );
 
   const onExport = useCallback(() => {
-    const exportedProfiles = profiles.map(p => {
-      const ep = {
-        ...p,
-      };
-      delete ep.id;
-      delete ep.selected;
-      delete ep.favorite;
-      return ep;
-    });
-
-    downloadJson(exportedProfiles, 'profiles.json');
+    downloadJson(sanitizeProfilesForBackup(profiles), 'profiles.json');
   }, [profiles]);
 
   const onUpload = function (evt) {
