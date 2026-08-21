@@ -32,6 +32,7 @@ class GitHubOTA {
     void update(bool controller = true, bool display = true);
     void setReleaseUrl(const String &release_url);
     void setControllerVersion(const String &controller_version);
+    void setForceUpdate(bool force_update);
 
   private:
     HTTPUpdate Updater;
@@ -46,6 +47,7 @@ class GitHubOTA {
     semver_t _latest_version = {0, 0, 0, nullptr, nullptr};
     String _release_url;
     String _latest_url;
+    bool _force_update = false;
     String _firmware_name;
     String _filesystem_name;
     String _controller_firmware_name;

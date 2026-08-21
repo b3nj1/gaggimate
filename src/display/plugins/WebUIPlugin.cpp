@@ -2,6 +2,7 @@
 #include <DNSServer.h>
 #include <SPIFFS.h>
 #include <display/core/Controller.h>
+#include <display/core/OtaUrl.h>
 #include <display/core/ProfileManager.h>
 #include <display/core/process/BrewProcess.h>
 #include <display/core/process/GrindProcess.h>
@@ -25,13 +26,19 @@ static WebUIPlugin *g_webUIPlugin = nullptr;
 
 WebUIPlugin::WebUIPlugin() : server(80), ws("/ws") { g_webUIPlugin = this; }
 
+String WebUIPlugin::createOtaURL() const {
+    Settings &settings = controller->getSettings();
+    std::string url =
+        buildOtaReleaseUrl(settings.getCustomOTAURL().c_str(), RELEASE_URL.c_str(), settings.getOTAChannel().c_str());
+    return String(url.c_str());
+}
+
 void WebUIPlugin::setup(Controller *_controller, PluginManager *_pluginManager) {
     this->controller = _controller;
     this->profileManager = _controller->getProfileManager();
     this->pluginManager = _pluginManager;
     this->ota = new GitHubOTA(
-        BUILD_GIT_VERSION, controller->getSystemInfo().version,
-        RELEASE_URL + (controller->getSettings().getOTAChannel() == "latest" ? "latest" : "tag/nightly"),
+        BUILD_GIT_VERSION, controller->getSystemInfo().version, createOtaURL(),
         [this](uint8_t phase) {
             pluginManager->trigger("ota:update:phase", "phase", phase);
             updateOTAProgress(phase, 0);
@@ -41,6 +48,7 @@ void WebUIPlugin::setup(Controller *_controller, PluginManager *_pluginManager) 
             updateOTAProgress(phase, progress);
         },
         "display-firmware.bin", "display-filesystem.bin", "board-firmware.bin");
+    ota->setForceUpdate(!controller->getSettings().getCustomOTAURL().isEmpty());
     pluginManager->on("controller:wifi:connect", [this](Event const &event) {
         apMode = event.getInt("AP");
         start();
@@ -370,9 +378,13 @@ void WebUIPlugin::handleOTASettings(uint32_t clientId, JsonDocument &request) {
     if (request["update"].as<bool>()) {
         if (!request["channel"].isNull()) {
             controller->getSettings().setOTAChannel(request["channel"].as<String>() == "latest" ? "latest" : "nightly");
-            ota->setReleaseUrl(RELEASE_URL + (controller->getSettings().getOTAChannel() == "latest" ? "latest" : "tag/nightly"));
-            lastUpdateCheck = 0;
         }
+        if (!request["customOTAURL"].isNull()) {
+            controller->getSettings().setCustomOTAURL(request["customOTAURL"].as<String>());
+        }
+        ota->setReleaseUrl(createOtaURL());
+        ota->setForceUpdate(!controller->getSettings().getCustomOTAURL().isEmpty());
+        lastUpdateCheck = 0;
     }
     updateOTAStatus("Checking...");
 }
@@ -734,6 +746,7 @@ void WebUIPlugin::updateOTAStatus(const String &version) {
     doc["hardware"] = controller->getSystemInfo().hardware;
     doc["latestVersion"] = ota->getCurrentVersion();
     doc["channel"] = settings.getOTAChannel();
+    doc["customOTAURL"] = settings.getCustomOTAURL();
     doc["updating"] = updating;
     // SPIFFS usage metrics
     {

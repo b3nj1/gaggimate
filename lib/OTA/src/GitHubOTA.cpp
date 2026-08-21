@@ -74,6 +74,15 @@ void GitHubOTA::checkForUpdates() {
 String GitHubOTA::getCurrentVersion() const { return _latest_version_string; }
 
 bool GitHubOTA::isUpdateAvailable(bool controller) const {
+    // A custom OTA URL is a "flash whatever is over there" testing tool (see
+    // WebUIPlugin::createOtaURL): the target repo may not follow the semver/"latest"-tag
+    // conventions the redirect-based version check relies on (e.g. a fork that only ever
+    // publishes a "nightly" tag), so version comparison can't be trusted to detect a diff.
+    // _force_update makes availability unconditional in that case instead of silently
+    // reporting "no update" whenever the version check comes back empty.
+    if (_force_update) {
+        return true;
+    }
     if (controller) {
         return update_required(_latest_version, _controller_version);
     }
@@ -85,7 +94,7 @@ void GitHubOTA::update(bool controller, bool display) {
 
     bool updateExecuted = false;
 
-    if (controller && update_required(_latest_version, _controller_version)) {
+    if (controller && (_force_update || update_required(_latest_version, _controller_version))) {
         ESP_LOGI(TAG, "Controller update is required, running firmware update.");
         this->phase = PHASE_CONTROLLER_FW;
         this->_phase_callback(PHASE_CONTROLLER_FW);
@@ -94,7 +103,7 @@ void GitHubOTA::update(bool controller, bool display) {
         updateExecuted = true;
     }
 
-    if (display && update_required(_latest_version, _version)) {
+    if (display && (_force_update || update_required(_latest_version, _version))) {
         ESP_LOGI(TAG, "Update is required, running firmware update.");
         this->phase = PHASE_DISPLAY_FW;
         this->_phase_callback(PHASE_DISPLAY_FW);
@@ -131,6 +140,8 @@ void GitHubOTA::update(bool controller, bool display) {
 }
 
 void GitHubOTA::setReleaseUrl(const String &release_url) { this->_release_url = release_url; }
+
+void GitHubOTA::setForceUpdate(bool force_update) { this->_force_update = force_update; }
 
 HTTPUpdateResult GitHubOTA::update_firmware(const String &url) {
     const char *TAG = "update_firmware";

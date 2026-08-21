@@ -30,6 +30,7 @@ class WebUIPlugin : public Plugin {
     void setupServer();
     void start();
     void stop();
+    String createOtaURL() const;
 
     // Websocket handlers
     void handleWebSocketData(AsyncWebSocket *server, AsyncWebSocketClient *client, AwsEventType type, void *arg, uint8_t *data,

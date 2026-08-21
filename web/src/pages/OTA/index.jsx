@@ -97,7 +97,12 @@ export function OTA() {
       setSubmitting(true);
       const form = formRef.current;
       const formData = new FormData(form);
-      apiService.send({ tp: 'req:ota-settings', update: true, channel: formData.get('channel') });
+      apiService.send({
+        tp: 'req:ota-settings',
+        update: true,
+        channel: formData.get('channel'),
+        customOTAURL: formData.get('customOTAURL') || '',
+      });
       setSubmitting(true);
     },
     [setFormData, formRef],
@@ -172,6 +177,27 @@ export function OTA() {
                   Nightly
                 </option>
               </select>
+            </div>
+
+            <div className='flex flex-col space-y-4'>
+              <label htmlFor='customOTAURL' className='mb-2 block text-sm font-medium'>
+                Custom OTA URL
+              </label>
+              <input
+                id='customOTAURL'
+                name='customOTAURL'
+                type='text'
+                className='input input-bordered w-full'
+                placeholder='https://github.com/<owner>/<repo>/releases/'
+                defaultValue={formData.customOTAURL}
+              />
+              <span className='text-xs opacity-75'>
+                Optional. Must be a GitHub releases URL, e.g.
+                https://github.com/&lt;owner&gt;/&lt;repo&gt;/releases/. Leave blank to use the
+                default. While set, the Update buttons are always enabled (version checks are
+                skipped) so you can flash whatever build is published there. An invalid URL will
+                just fail to find updates, not damage the device.
+              </span>
             </div>
 
             <div className='flex flex-col space-y-4'>

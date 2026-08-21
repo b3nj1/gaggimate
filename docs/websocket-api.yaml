@@ -108,6 +108,8 @@ components:
           type: boolean
         channel:
           type: string
+        customOTAURL:
+          type: string
         updating:
           type: boolean
       required: [tp]
@@ -248,6 +250,8 @@ components:
           update:
             type: boolean
           channel:
+            type: string
+          customOTAURL:
             type: string
         required: [tp]
     OtaStartRequest:
