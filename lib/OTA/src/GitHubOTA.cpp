@@ -111,6 +111,8 @@ void GitHubOTA::update(bool controller, bool display) {
 
         if (result != HTTP_UPDATE_OK) {
             ESP_LOGI(TAG, "Update failed: %s\n", Updater.getLastErrorString().c_str());
+            this->phase = PHASE_FINISHED;
+            this->_phase_callback(PHASE_FINISHED);
             return;
         }
 
@@ -120,6 +122,8 @@ void GitHubOTA::update(bool controller, bool display) {
 
         if (result != HTTP_UPDATE_OK) {
             ESP_LOGI(TAG, "Filesystem Update failed: %s\n", Updater.getLastErrorString().c_str());
+            this->phase = PHASE_FINISHED;
+            this->_phase_callback(PHASE_FINISHED);
             return;
         }
 
