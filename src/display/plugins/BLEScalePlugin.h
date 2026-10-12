@@ -10,6 +10,8 @@ void on_ble_measurement(float value);
 constexpr unsigned long UPDATE_INTERVAL_MS = 1000;
 // Listening window after a scan request before scale:scan:complete; the lib's scan itself is continuous.
 constexpr unsigned long SCAN_WINDOW_MS = 5000;
+// How long a user-requested scan stays in discovery mode before scanning returns to reconnecting the saved scale.
+constexpr unsigned long SEARCH_WINDOW_MS = 60000;
 
 class BLEScalePlugin : public Plugin {
   public:
@@ -21,6 +23,8 @@ class BLEScalePlugin : public Plugin {
 
     void connect(const std::string &uuid);
     void scan();
+    // A user's scale search: scan in discovery mode for SEARCH_WINDOW_MS.
+    void search();
     void forget();
     void disconnect();
     void onMeasurement(float value);
@@ -68,6 +72,8 @@ class BLEScalePlugin : public Plugin {
     void pollScaleMetadata();
 
     void establishConnection();
+    void applyScanMode();
+    void startScanner();
     void emitScanComplete();
     void emitConnectError(const std::string &address, const char *reason);
 
@@ -78,6 +84,8 @@ class BLEScalePlugin : public Plugin {
 
     std::atomic<bool> scanRequested{false};   // set by scan() from any task, consumed in loop()
     std::atomic<bool> forgetRequested{false}; // set by forget() from any task, consumed in loop()
+    std::atomic<bool> searching{false};
+    std::atomic<unsigned long> searchStartedAt{0};
     bool scanWindowOpen = false;
     unsigned long scanDeadline = 0;
 

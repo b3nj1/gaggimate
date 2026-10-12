@@ -676,7 +676,7 @@ void WebUIPlugin::handleBLEScaleScan(AsyncWebServerRequest *request) {
         request->send(404);
         return;
     }
-    BLEScales.scan();
+    BLEScales.search();
     JsonDocument doc(&psramAllocator);
     doc["success"] = true;
     AsyncResponseStream *response = request->beginResponseStream("application/json");

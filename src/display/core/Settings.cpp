@@ -163,9 +163,16 @@ void Settings::setVolumetricTarget(bool volumetric_target) { volumetricTarget.se
 
 void Settings::setOTAChannel(const String &otaChannel) { this->otaChannel.set(otaChannel); }
 
-void Settings::setSavedScale(const String &savedScale) { this->savedScale.set(savedScale); }
+void Settings::setSavedScale(const String &savedScale) {
+    // The recorded address type belongs to the previous scale.
+    if (this->savedScale.set(savedScale)) {
+        savedScaleAddressType.set(-1);
+    }
+}
 
 void Settings::setSavedScaleName(const String &savedScaleName) { this->savedScaleName.set(savedScaleName); }
+
+void Settings::setSavedScaleAddressType(int addressType) { savedScaleAddressType.set(addressType); }
 
 void Settings::setBoilerFillActive(bool boiler_fill_active) { boilerFillActive.set(boiler_fill_active); }
 

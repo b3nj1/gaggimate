@@ -111,6 +111,8 @@ class Settings {
     String getOTAChannel() const { return otaChannel.get(); }
     String getSavedScale() const { return savedScale.get(); }
     String getSavedScaleName() const { return savedScaleName.get(); }
+    // BLE address type (public/random) of the saved scale as of its last link; -1 until it links once.
+    int getSavedScaleAddressType() const { return savedScaleAddressType.get(); }
     bool isBoilerFillActive() const { return boilerFillActive.get(); }
     int getStartupFillTime() const { return startupFillTime.get(); }
     int getSteamFillTime() const { return steamFillTime.get(); }
@@ -225,6 +227,7 @@ class Settings {
     void setOTAChannel(const String &otaChannel);
     void setSavedScale(const String &savedScale);
     void setSavedScaleName(const String &savedScaleName);
+    void setSavedScaleAddressType(int addressType);
     void setBoilerFillActive(bool boiler_fill_active);
     void setStartupFillTime(int startup_fill_time);
     void setSteamFillTime(int steam_fill_time);
@@ -333,6 +336,7 @@ class Settings {
     Property<String> mdnsName{registry, "mn", DEFAULT_MDNS_NAME};
     Property<String> savedScale{registry, "ssc", ""};
     Property<String> savedScaleName{registry, "sscn", ""}; // advertised BLE name, shown while the scale is out of range
+    Property<int> savedScaleAddressType{registry, "ssct", -1};
     Property<bool> homekit{registry, "hk", false};
     Property<bool> volumetricTarget{registry, "vt", false};
     Property<bool> boilerFillActive{registry, "bf_a", false};
